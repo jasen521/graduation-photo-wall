@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>盛夏硕果 · 大屏照片星球</title>
+  <link rel="stylesheet" href="./shared.css" />
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .screen {
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 24px;
+      padding: 28px;
+      z-index: 1;
+    }
+
+    .main-stage {
+      position: relative;
+      border-radius: 34px;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .main-stage::before {
+      content: "";
+      position: absolute;
+      inset: -100px;
+      background: radial-gradient(circle at 50% 52%, rgba(255,216,137,0.18), transparent 34%),
+                  radial-gradient(circle at 48% 48%, rgba(140,236,255,0.12), transparent 44%);
+      animation: breathe 5s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    @keyframes breathe {
+      from { transform: scale(.98); opacity: .7; }
+      to { transform: scale(1.04); opacity: 1; }
+    }
+
+    .title-area {
+      position: absolute;
+      left: 34px;
+      top: 30px;
+      z-index: 20;
+    }
+
+    .title-area h1 {
+      margin: 12px 0 4px;
+      font-size: clamp(34px, 4.7vw, 72px);
+      letter-spacing: -0.07em;
+      line-height: 1;
+      text-shadow: 0 12px 40px rgba(0,0,0,.4);
+    }
+
+    .title-area p {
+      margin: 0;
+      color: rgba(255,255,255,.75);
+      font-size: 18px;
+      letter-spacing: .08em;
+    }
+
+    .counter {
+      position: absolute;
+      left: 36px;
+      bottom: 28px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      color: rgba(255,255,255,.84);
+      font-size: 16px;
+    }
+
+    .counter strong {
+      font-size: 28px;
+      color: var(--gold);
+    }
+
+    .controls {
+      position: absolute;
+      right: 24px;
+      bottom: 24px;
+      z-index: 50;
+      display: flex;
+      gap: 10px;
+      opacity: .34;
+      transition: opacity .2s ease;
+    }
+
+    .controls:hover {
+      opacity: 1;
+    }
+
+    .sphere-wrap {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      perspective: 1400px;
+      z-index: 5;
+    }
+
+    .sphere {
+      --radius: min(31vw, 340px);
+      width: 1px;
+      height: 1px;
+      position: relative;
+      transform-style: preserve-3d;
+      animation: globeSpin 42s linear infinite;
+    }
+
+    .sphere.paused {
+      animation-play-state: paused;
+    }
+
+    @keyframes globeSpin {
+      from { transform: rotateX(-9deg) rotateY(0deg) rotateZ(0deg); }
+      to { transform: rotateX(-9deg) rotateY(360deg) rotateZ(0deg); }
+    }
+
+    .photo-card {
+      position: absolute;
+      left: -39px;
+      top: -52px;
+      width: 78px;
+      height: 104px;
+      border-radius: 14px;
+      transform-style: preserve-3d;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.35);
+      background:
+        linear-gradient(145deg, rgba(255,255,255,.22), rgba(255,255,255,.07)),
+        linear-gradient(135deg, rgba(255,216,137,.22), rgba(140,236,255,.16));
+      box-shadow: 0 12px 28px rgba(0,0,0,.30);
+      backface-visibility: hidden;
+      transition: filter .5s ease, opacity .5s ease, box-shadow .5s ease;
+    }
+
+    .photo-card.has-photo {
+      background-size: cover;
+      background-position: center;
+      filter: saturate(1.05) contrast(1.04);
+    }
+
+    .photo-card.is-new {
+      box-shadow: 0 0 0 4px rgba(255,216,137,.55), 0 0 42px rgba(255,216,137,.72);
+      animation: pulseNew 1.8s ease-out 1;
+    }
+
+    .photo-card .placeholder {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      color: rgba(255,255,255,.8);
+      font-size: 12px;
+      line-height: 1.3;
+      padding: 8px;
+    }
+
+    @keyframes pulseNew {
+      0% { transform: var(--base-transform) scale(.2); opacity: 0; }
+      35% { transform: var(--base-transform) scale(1.2); opacity: 1; }
+      100% { transform: var(--base-transform) scale(1); }
+    }
+
+    .core {
+      position: absolute;
+      width: min(20vw, 210px);
+      height: min(20vw, 210px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.85), rgba(255,216,137,.38) 22%, rgba(140,236,255,.16) 48%, rgba(255,255,255,.02) 70%);
+      box-shadow: 0 0 80px rgba(255,216,137,.30), inset 0 0 70px rgba(255,255,255,.16);
+      opacity: .62;
+      filter: blur(.2px);
+    }
+
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .qr-card, .message-card {
+      border-radius: 30px;
+      padding: 22px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .qr-title {
+      font-size: 22px;
+      font-weight: 900;
+      margin: 0 0 8px;
+      color: var(--gold);
+    }
+
+    .qr-tip {
+      color: rgba(255,255,255,.72);
+      line-height: 1.7;
+      margin: 0 0 16px;
+      font-size: 14px;
+    }
+
+    #qrcode {
+      width: 232px;
+      height: 232px;
+      margin: 0 auto 14px;
+      display: grid;
+      place-items: center;
+      padding: 12px;
+      border-radius: 26px;
+      background: rgba(255,255,255,.92);
+    }
+
+    #qrcode img, #qrcode canvas {
+      width: 208px !important;
+      height: 208px !important;
+      border-radius: 12px;
+    }
+
+    .upload-link {
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(0,0,0,.20);
+      color: rgba(255,255,255,.75);
+      font-size: 12px;
+      word-break: break-all;
+      line-height: 1.5;
+    }
+
+    .live-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .live-item {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 9px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.09);
+    }
+
+    .live-item img {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      object-fit: cover;
+    }
+
+    .live-item strong {
+      display: block;
+      color: var(--cream);
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .live-item span {
+      display: block;
+      color: rgba(255,255,255,.58);
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .spotlight {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: grid;
+      place-items: center;
+      padding: 6vh 6vw;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255,216,137,.16), transparent 42%),
+        rgba(4, 9, 22, .82);
+      backdrop-filter: blur(20px);
+    }
+
+    .spotlight.hidden {
+      display: none;
+    }
+
+    .spot-card {
+      position: relative;
+      width: min(72vw, 850px);
+      height: min(70vh, 760px);
+      display: grid;
+      grid-template-columns: minmax(300px, 56%) 1fr;
+      gap: 28px;
+      align-items: center;
+      border-radius: 42px;
+      padding: 28px;
+      animation: spotlightIn .45s cubic-bezier(.16,1,.3,1);
+    }
+
+    .spot-photo-wrap {
+      position: relative;
+      height: 100%;
+      min-height: 430px;
+      border-radius: 34px;
+      overflow: hidden;
+      background: rgba(255,255,255,.08);
+      box-shadow: 0 30px 90px rgba(0,0,0,.50);
+    }
+
+    .spot-photo-wrap::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(255,255,255,.28);
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
+    .spot-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      animation: photoFloat 3s ease-in-out;
+    }
+
+    .spot-text h2 {
+      margin: 0 0 14px;
+      font-size: clamp(34px, 4.8vw, 70px);
+      line-height: 1.04;
+      letter-spacing: -0.06em;
+      color: var(--gold);
+    }
+
+    .spot-text p {
+      color: rgba(255,255,255,.82);
+      font-size: 22px;
+      line-height: 1.75;
+      margin: 0 0 18px;
+    }
+
+    .spot-nickname {
+      display: inline-flex;
+      padding: 10px 16px;
+      border-radius: 999px;
+      color: white;
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.20);
+      font-size: 18px;
+    }
+
+    .countdown-ring {
+      position: absolute;
+      right: 28px;
+      top: 28px;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--deep);
+      background: conic-gradient(var(--gold) 100%, rgba(255,255,255,.12) 0);
+      font-weight: 900;
+      box-shadow: 0 10px 30px rgba(255,216,137,.32);
+    }
+
+    @keyframes spotlightIn {
+      from { transform: translateY(26px) scale(.94); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    @keyframes photoFloat {
+      0% { transform: scale(1.04); filter: brightness(1.12); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+
+    .ribbon {
+      position: absolute;
+      inset: auto 0 8%;
+      z-index: 18;
+      height: 90px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      mask-image: linear-gradient(90deg, transparent, black 15%, black 85%, transparent);
+      pointer-events: none;
+    }
+
+    .ribbon-track {
+      white-space: nowrap;
+      font-size: clamp(24px, 3vw, 44px);
+      font-weight: 900;
+      color: rgba(255,255,255,.055);
+      animation: ribbonMove 28s linear infinite;
+    }
+
+    @keyframes ribbonMove {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    @media (max-width: 980px) {
+      .screen {
+        grid-template-columns: 1fr;
+      }
+      .side-panel {
+        display: none;
+      }
+      .spot-card {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+    }
+  </style>
+</head>
+<body class="bg-stars">
+  <main class="screen">
+    <section class="main-stage glass-card">
+      <div class="title-area">
+        <div class="brand-badge" id="schoolName">长沙理工大学交通学院研究生毕业季</div>
+        <h1 id="themeTitle">盛夏硕果，路在脚下</h1>
+        <p id="subtitle">毕业照片星球 · 实时上墙</p>
+      </div>
+
+      <div class="sphere-wrap">
+        <div class="core"></div>
+        <div id="sphere" class="sphere"></div>
+      </div>
+
+      <div class="ribbon">
+        <div class="ribbon-track">
+          毕业快乐 · 前程似锦 · 一路生花 · 未来可期 · 云塘收藏了你的盛夏 ·&nbsp;
+          毕业快乐 · 前程似锦 · 一路生花 · 未来可期 · 云塘收藏了你的盛夏 ·&nbsp;
+        </div>
+      </div>
+
+      <div class="counter">
+        <span>已登上照片星球</span>
+        <strong id="photoCount">0</strong>
+        <span>/ 52</span>
+      </div>
+
+      <div class="controls">
+        <button class="secondary-button" id="pauseBtn">暂停接收</button>
+        <button class="secondary-button" id="fullscreenBtn">全屏</button>
+      </div>
+    </section>
+
+    <aside class="side-panel">
+      <section class="qr-card glass-card">
+        <h2 class="qr-title">扫码上传毕业照</h2>
+        <p class="qr-tip">上传成功后，手机端会弹出祝福；大屏会先高光展示 3 秒，再加入立体照片星球。</p>
+        <div id="qrcode">二维码加载中</div>
+        <div class="upload-link" id="uploadLink"></div>
+      </section>
+
+      <section class="message-card glass-card">
+        <div class="brand-badge">实时上墙记录</div>
+        <div class="live-list" id="liveList"></div>
+      </section>
+    </aside>
+  </main>
+
+  <div id="spotlight" class="spotlight hidden">
+    <div class="spot-card glass-card">
+      <div class="countdown-ring" id="countdown">3</div>
+      <div class="spot-photo-wrap">
+        <img id="spotPhoto" class="spot-photo" alt="上墙照片" />
+      </div>
+      <div class="spot-text">
+        <h2 id="spotTitle">毕业快乐<br>前程似锦</h2>
+        <p id="spotMessage">你的盛夏已被云塘收藏。<br>这一刻，正在加入毕业照片星球。</p>
+        <div class="spot-nickname" id="spotName">From 云塘毕业生</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="setupWarning" class="setup-warning hidden" style="position:fixed;left:28px;right:28px;bottom:24px;z-index:300;">
+    当前还没有配置 Supabase。大屏会以预览模式运行；正式使用请修改 config.js，并执行 supabase_setup.sql。
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/gh/davidshimjs/qrcodejs/qrcode.min.js"></script>
+  <script>
+    const c = window.APP_CONFIG;
+    const MAX = Number(c.MAX_GLOBE_PHOTOS || 52);
+    const DISPLAY_MS = Number(c.DISPLAY_SECONDS || 3) * 1000;
+
+    document.getElementById("themeTitle").textContent = c.THEME_TITLE;
+    document.getElementById("subtitle").textContent = c.SUBTITLE;
+    document.getElementById("schoolName").textContent = c.SCHOOL;
+    document.getElementById("uploadLink").textContent = c.UPLOAD_URL;
+
+    const sphere = document.getElementById("sphere");
+    const photoCount = document.getElementById("photoCount");
+    const spotlight = document.getElementById("spotlight");
+    const spotPhoto = document.getElementById("spotPhoto");
+    const spotTitle = document.getElementById("spotTitle");
+    const spotMessage = document.getElementById("spotMessage");
+    const spotName = document.getElementById("spotName");
+    const countdown = document.getElementById("countdown");
+    const liveList = document.getElementById("liveList");
+
+    let client = null;
+    let slots = [];
+    let photos = [];
+    let seenIds = new Set();
+    let queue = [];
+    let isShowing = false;
+    let paused = false;
+
+    const placeholderTexts = [
+      "盛夏硕果", "路在脚下", "云塘收藏", "研途有礼", "未来可期", "一路生花",
+      "毕业快乐", "前程似锦", "星辰大海", "长理记忆", "青春继续", "故事发光"
+    ];
+
+    createSphere();
+    updateSphere();
+
+    if (window.QRCode) {
+      document.getElementById("qrcode").innerHTML = "";
+      new QRCode(document.getElementById("qrcode"), {
+        text: c.UPLOAD_URL,
+        width: 208,
+        height: 208,
+        colorDark: "#08172f",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+    } else {
+      document.getElementById("qrcode").textContent = "二维码脚本未加载，请使用下方链接生成二维码。";
+    }
+
+    if (!window.isConfigured()) {
+      document.getElementById("setupWarning").classList.remove("hidden");
+      seedPreview();
+    } else {
+      client = supabase.createClient(c.SUPABASE_URL, c.SUPABASE_ANON_KEY);
+      bootRealtime();
+      setInterval(fetchLatest, 9000);
+    }
+
+    document.getElementById("pauseBtn").addEventListener("click", () => {
+      paused = !paused;
+      document.getElementById("pauseBtn").textContent = paused ? "继续接收" : "暂停接收";
+      if (!paused) processQueue();
+    });
+
+    document.getElementById("fullscreenBtn").addEventListener("click", () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    });
+
+    function createSphere() {
+      const golden = Math.PI * (3 - Math.sqrt(5));
+      for (let i = 0; i < MAX; i++) {
+        const y = 1 - (i / (MAX - 1)) * 2;
+        const radius = Math.sqrt(Math.max(0, 1 - y * y));
+        const theta = golden * i;
+        const x = Math.cos(theta) * radius;
+        const z = Math.sin(theta) * radius;
+
+        const lon = Math.atan2(x, z) * 180 / Math.PI;
+        const lat = Math.asin(y) * 180 / Math.PI;
+
+        const card = document.createElement("div");
+        card.className = "photo-card";
+        const transform = `translate3d(calc(${x.toFixed(4)} * var(--radius)), calc(${-y.toFixed(4)} * var(--radius)), calc(${z.toFixed(4)} * var(--radius))) rotateY(${lon}deg) rotateX(${-lat}deg)`;
+        card.style.transform = transform;
+        card.style.setProperty("--base-transform", transform);
+        card.innerHTML = `<span class="placeholder">${placeholderTexts[i % placeholderTexts.length]}</span>`;
+        sphere.appendChild(card);
+        slots.push(card);
+      }
+    }
+
+    async function bootRealtime() {
+      await fetchLatest();
+
+      client
+        .channel("graduation_photo_star_live")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: c.TABLE }, payload => {
+          enqueuePhoto(payload.new);
+        })
+        .subscribe(status => {
+          console.log("Realtime status:", status);
+        });
+    }
+
+    async function fetchLatest() {
+      if (!client) return;
+      const { data, error } = await client
+        .from(c.TABLE)
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(MAX);
+
+      if (error) {
+        console.error(error);
+        return;
+      }
+
+      const chronological = [...(data || [])].reverse();
+      chronological.forEach(row => {
+        if (!seenIds.has(row.id)) {
+          // 首次加载时不逐张 3 秒展示，直接填入星球；新上传则会由实时订阅进入队列。
+          seenIds.add(row.id);
+          addToGlobe(row, false);
+        }
+      });
+    }
+
+    function enqueuePhoto(row) {
+      if (!row || !row.id || seenIds.has(row.id)) return;
+      seenIds.add(row.id);
+      queue.push(row);
+      processQueue();
+    }
+
+    function processQueue() {
+      if (paused || isShowing || queue.length === 0) return;
+      const row = queue.shift();
+      isShowing = true;
+      showSpotlight(row, () => {
+        addToGlobe(row, true);
+        isShowing = false;
+        processQueue();
+      });
+    }
+
+    function showSpotlight(row, done) {
+      spotPhoto.src = row.image_url;
+      const name = row.nickname ? row.nickname : "云塘毕业生";
+      const message = row.message ? row.message : "愿你前程似锦，一路生花。";
+      const blessing = pickBlessing();
+
+      spotTitle.innerHTML = blessing.title;
+      spotMessage.innerHTML = `${escapeHtml(message)}<br>这一刻，正在加入毕业照片星球。`;
+      spotName.textContent = "From " + name;
+
+      spotlight.classList.remove("hidden");
+      sphere.classList.add("paused");
+
+      let left = Math.ceil(DISPLAY_MS / 1000);
+      countdown.textContent = String(left);
+      countdown.style.background = `conic-gradient(var(--gold) 100%, rgba(255,255,255,.12) 0)`;
+
+      const start = Date.now();
+      const timer = setInterval(() => {
+        const elapsed = Date.now() - start;
+        left = Math.max(0, Math.ceil((DISPLAY_MS - elapsed) / 1000));
+        const pct = Math.max(0, 100 - elapsed / DISPLAY_MS * 100);
+        countdown.textContent = String(left || 0);
+        countdown.style.background = `conic-gradient(var(--gold) ${pct}%, rgba(255,255,255,.12) 0)`;
+      }, 120);
+
+      setTimeout(() => {
+        clearInterval(timer);
+        spotlight.classList.add("hidden");
+        sphere.classList.remove("paused");
+        done();
+      }, DISPLAY_MS);
+    }
+
+    function addToGlobe(row, animate) {
+      photos.push(row);
+      if (photos.length > MAX) photos.shift();
+      updateSphere(animate ? row.id : null);
+      updateLiveList();
+    }
+
+    function updateSphere(newId) {
+      const start = Math.max(0, MAX - photos.length);
+      slots.forEach((slot, i) => {
+        slot.classList.remove("has-photo", "is-new");
+        slot.style.backgroundImage = "";
+        slot.innerHTML = `<span class="placeholder">${placeholderTexts[i % placeholderTexts.length]}</span>`;
+      });
+
+      photos.forEach((photo, index) => {
+        const slot = slots[start + index] || slots[index % MAX];
+        slot.classList.add("has-photo");
+        slot.style.backgroundImage = `url("${photo.image_url}")`;
+        slot.innerHTML = "";
+        if (photo.id === newId) {
+          slot.classList.add("is-new");
+          setTimeout(() => slot.classList.remove("is-new"), 2100);
+        }
+      });
+
+      photoCount.textContent = String(Math.min(photos.length, MAX));
+    }
+
+    function updateLiveList() {
+      const latest = [...photos].slice(-5).reverse();
+      liveList.innerHTML = latest.map(row => `
+        <div class="live-item">
+          <img src="${row.image_url}" alt="">
+          <div>
+            <strong>${escapeHtml(row.nickname || "云塘毕业生")}</strong>
+            <span>${escapeHtml(row.message || "已登上毕业照片星球")}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function seedPreview() {
+      const previewColors = [
+        "linear-gradient(135deg, #ffe29f, #ffa99f)",
+        "linear-gradient(135deg, #a1c4fd, #c2e9fb)",
+        "linear-gradient(135deg, #fbc2eb, #a6c1ee)",
+        "linear-gradient(135deg, #d4fc79, #96e6a1)",
+        "linear-gradient(135deg, #84fab0, #8fd3f4)",
+        "linear-gradient(135deg, #ffecd2, #fcb69f)"
+      ];
+
+      for (let i = 0; i < 18; i++) {
+        const fake = {
+          id: "preview-" + i,
+          image_url: "",
+          nickname: "预览照片",
+          message: "部署后这里会显示真实毕业照"
+        };
+        photos.push(fake);
+      }
+      slots.forEach((slot, i) => {
+        if (i > MAX - 19) {
+          slot.classList.add("has-photo");
+          slot.style.background = previewColors[i % previewColors.length];
+          slot.innerHTML = `<span class="placeholder">毕业照<br>${i - (MAX - 19) + 1}</span>`;
+        }
+      });
+      photoCount.textContent = "预览";
+    }
+
+    function pickBlessing() {
+      const list = [
+        { title: "毕业快乐<br>前程似锦" },
+        { title: "一路生花<br>未来可期" },
+        { title: "盛夏有光<br>奔赴山海" },
+        { title: "路在脚下<br>星河在前" },
+        { title: "云塘记得<br>你的青春" }
+      ];
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[ch]));
+    }
+  </script>
+</body>
+</html>
