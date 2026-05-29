@@ -8,6 +8,10 @@ SUPABASE_URL:"https://dmqaidfrjuhnuhcvuvkz.supabase.co",
 SUPABASE_ANON_KEY:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRtcWFpZGZyanVobnVoY3Z1dmt6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwMzQ0MjgsImV4cCI6MjA5NTYxMDQyOH0.SEV29HXbcxnQcj-sfAcoDggy72YRK8j5AKVFvXGbjgY",
   BUCKET: "graduation-photos",
   TABLE: "graduation_photos",
+  SITE_URL: "https://graduation-photo-wall.vercel.app",
+  MAX_GLOBE_PHOTOS: 52
+};
+
 
   // 大屏立体照片模型设置
   MAX_GLOBE_PHOTOS: 52,
